@@ -1,17 +1,25 @@
-use anyhow::{Context, Result};
-use count::{count_lines, open_file};
+use anyhow::{Result, bail};
+use count::count_lines_in_path;
 use std::env;
 
 fn main() -> Result<()> {
-    let path = env::args()
-        .nth(1)
-        .with_context(|| "Please provide a file path as an argument")?;
+    let mut total_count: usize = 0;
 
-    let reader = open_file(&path).with_context(|| format!("Failed to open file: {}", path))?;
-    let line_count =
-        count_lines(reader).with_context(|| format!("Failed to count lines in file: {}", path))?;
+    let args: Vec<_> = env::args().skip(1).collect();
 
-    println!("      {} lines", line_count);
+    if args.is_empty() {
+        bail!("Usage count <FILE>...");
+    }
+
+    for path in args {
+        let line_count = count_lines_in_path(path.as_str())?;
+
+        total_count += line_count;
+
+        println!("      {} {}", line_count, path);
+    }
+
+    println!("      {} lines", total_count);
 
     Ok(())
 }
